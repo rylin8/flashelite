@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Team availability</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --field: #1d4a38;
+    --field-ink: #f3f6ef;
+    --chalk: #f5f6f1;
+    --card: #ffffff;
+    --ink: #15201a;
+    --muted: #5d6a62;
+    --line: #d9ddd3;
+    --ball: #dde845;
+    --yes-bg: #d7ecd4;  --yes-fg: #1c5a2a;  --yes: #3f9c52;
+    --maybe-bg: #fbeab6; --maybe-fg: #6b4e00; --maybe: #e2a82a;
+    --no-bg: #f6d3cf;   --no-fg: #8a2a22;   --no: #cf5a4e;
+    --none-bg: #e9ebe4; --none-fg: #5d6a62; --none: #c4c9bf;
+    --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --field: #12301f;
+      --field-ink: #eef3e8;
+      --chalk: #0f1713;
+      --card: #17221c;
+      --ink: #e8eee6;
+      --muted: #9aa89f;
+      --line: #2b3a31;
+      --yes-bg: #1f3d29;  --yes-fg: #a9dfb3;
+      --maybe-bg: #44381a; --maybe-fg: #f1d687;
+      --no-bg: #482522;   --no-fg: #f1b3ab;
+      --none-bg: #222e27; --none-fg: #9aa89f; --none: #3a4a40;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--chalk); color: var(--ink);
+    font: 400 16px/1.45 var(--body);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  /* ---- header ---- */
+  .top {
+    background: var(--field); color: var(--field-ink);
+    padding: calc(14px + env(safe-area-inset-top, 0)) 18px 14px;
+    border-bottom: 4px solid var(--ball);
+  }
+  .top-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .top h1 { font: 700 28px/1 var(--display); letter-spacing: .01em; margin: 0; flex: 1; }
+  .who { font-size: 13px; opacity: .85; display: block; margin-top: 4px; font-family: var(--body); font-weight: 400; letter-spacing: 0; }
+  .top button {
+    background: transparent; border: 1px solid rgba(243,246,239,.45); color: var(--field-ink);
+    border-radius: 6px; padding: 7px 11px; font-size: 14px; cursor: pointer;
+  }
+  .top button:hover { background: rgba(255,255,255,.1); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 8px 18px 60px; }
+
+  /* ---- sign-in ---- */
+  .signin { max-width: 420px; margin: 56px auto 0; padding: 0 18px; }
+  .signin h2 { font: 700 34px/1.05 var(--display); margin: 0 0 8px; }
+  .signin p { color: var(--muted); margin: 0 0 22px; }
+  .signin label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .signin input[type=text] {
+    width: 100%; padding: 13px 14px; border: 2px solid var(--line); border-radius: 8px;
+    background: var(--card); font-size: 18px; letter-spacing: .04em;
+  }
+  .signin input[type=text]:focus { border-color: var(--field); outline: none; box-shadow: 0 0 0 3px var(--ball); }
+  .keep { display: flex; align-items: center; gap: 8px; margin: 14px 0 20px; color: var(--muted); font-size: 15px; }
+  .keep input { width: 18px; height: 18px; accent-color: var(--field); }
+  .go {
+    width: 100%; padding: 14px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--field); color: var(--field-ink); font-weight: 600; font-size: 17px;
+  }
+  .go:disabled { opacity: .6; cursor: wait; }
+  .msg { margin: 14px 0 0; min-height: 1.4em; color: var(--no-fg); font-size: 15px; }
+
+  /* ---- notices ---- */
+  .notice { margin: 14px 0 0; padding: 11px 14px; border-radius: 8px; background: var(--maybe-bg); color: var(--maybe-fg); font-size: 15px; }
+  .notice.bad { background: var(--no-bg); color: var(--no-fg); }
+  .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+  .empty strong { display: block; font: 700 24px var(--display); color: var(--ink); margin-bottom: 4px; }
+
+  /* ---- tournaments ---- */
+  .game { border-bottom: 1px solid var(--line); padding: 22px 0 20px; }
+  .game-head { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: start; }
+  .when {
+    background: var(--field); color: var(--field-ink); text-align: center; border-radius: 8px;
+    padding: 7px 0 8px; font-family: var(--display); line-height: 1;
+  }
+  .when .mo { font-size: 15px; font-weight: 600; opacity: .85; }
+  .when .day { font-size: 34px; font-weight: 700; display: block; margin: 2px 0; }
+  .when .dow { font-size: 13px; font-weight: 600; opacity: .85; }
+  .when.text { padding: 14px 4px; font-size: 14px; }
+  .game h2 { font: 700 26px/1.05 var(--display); margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .meta a { color: inherit; }
+  .chip {
+    display: inline-block; margin-top: 8px; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: var(--none-bg); color: var(--none-fg);
+  }
+  .chip.confirmed { background: var(--yes-bg); color: var(--yes-fg); }
+  .chip.thinking { background: var(--maybe-bg); color: var(--maybe-fg); }
+
+  .tally { margin: 16px 0 6px; font-weight: 600; font-size: 15px; }
+  .tally span { color: var(--muted); font-weight: 400; }
+  .meter { display: flex; gap: 3px; height: 8px; margin-bottom: 12px; }
+  .meter i { flex: 1; border-radius: 2px; background: var(--none); }
+  .meter i.yes { background: var(--yes); } .meter i.maybe { background: var(--maybe); } .meter i.no { background: var(--no); }
+
+  .lineup { list-style: none; margin: 0; padding: 0; }
+  .lineup li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 0; min-height: 44px; border-top: 1px dashed var(--line);
+  }
+  .lineup li:first-child { border-top: 0; }
+  .pname { font-weight: 500; }
+  .lineup li.mine .pname { font-weight: 600; }
+  .lineup li.mine .pname::after { content: " (yours)"; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .state, select.state {
+    min-width: 170px; text-align: left; border-radius: 6px; padding: 7px 10px; font-size: 15px; font-weight: 500; border: 1px solid transparent;
+  }
+  .state.yes { background: var(--yes-bg); color: var(--yes-fg); }
+  .state.maybe { background: var(--maybe-bg); color: var(--maybe-fg); }
+  .state.no { background: var(--no-bg); color: var(--no-fg); }
+  .state.none { background: var(--none-bg); color: var(--none-fg); }
+  select.state { cursor: pointer; border-color: currentColor; appearance: auto; }
+  select.state:disabled { opacity: .6; cursor: wait; }
+  .saving { font-size: 12px; color: var(--muted); }
+
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0));
+    background: var(--ink); color: var(--chalk); padding: 10px 16px; border-radius: 8px; font-size: 15px; z-index: 5; max-width: 90vw;
+  }
+
+  @media (max-width: 480px) {
+    .lineup li { flex-wrap: wrap; }
+    .state, select.state { min-width: 0; flex: 1 1 150px; }
+    .pname { flex: 1 1 100%; }
+    .game h2 { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .state, .chip, .meter i { transition: background-color .2s, color .2s; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top hidden" id="top">
+  <div class="top-inner">
+    <h1><span id="teamName"></span><span class="who" id="who"></span></h1>
+    <button type="button" id="refresh">Refresh</button>
+    <button type="button" id="signout">Sign out</button>
+  </div>
+</header>
+
+<section class="signin hidden" id="signin">
+  <h2 id="signinTitle">Team availability</h2>
+  <p>Enter the code your coach gave you to see tournaments and mark who can play.</p>
+  <form id="signinForm" autocomplete="off">
+    <label for="code">Your code</label>
+    <input type="text" id="code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+    <label class="keep"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
+    <button class="go" id="go" type="submit">Sign in</button>
+    <p class="msg" id="signinMsg" role="alert"></p>
+  </form>
+</section>
+
+<main class="hidden" id="main">
+  <div id="notices"></div>
+  <div id="list" aria-live="polite"></div>
+</main>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+// ====== Settings: edit these two lines ======
+const CONFIG = {
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbykgdqffWJl16NXAlVx8SFSJFxifWyYZMXnpmcs1aUoeUFVDbFsGyobFlYiNaZ9cwp0/exec',
+  TEAM_NAME: 'Flash Elite 12U'
+};
+// ============================================
+
+const KEY = 'teamplanner.code';
+const $ = (id) => document.getElementById(id);
+let code = '';
+let data = null;
+let lastLoad = 0;
+
+/* ---------- storage (works even if the browser blocks it) ---------- */
+function saveCode(c, persistent) {
+  try {
+    (persistent ? localStorage : sessionStorage).setItem(KEY, c);
+    (persistent ? sessionStorage : localStorage).removeItem(KEY);
+  } catch (e) {}
+}
+function loadSavedCode() {
+  try { return localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; }
+}
+function clearSavedCode() {
+  try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
+}
+
+/* ---------- talking to the script ---------- */
+async function api(body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    // No custom headers, so the browser sends a simple request that Apps Script accepts.
+    const res = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ---------- screens ---------- */
+function show(which) {
+  $('signin').classList.toggle('hidden', which !== 'signin');
+  $('top').classList.toggle('hidden', which !== 'main');
+  $('main').classList.toggle('hidden', which !== 'main');
+}
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.remove('hidden');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.add('hidden'), 4000);
+}
+
+function notice(text, bad) {
+  const d = document.createElement('div');
+  d.className = 'notice' + (bad ? ' bad' : '');
+  d.textContent = text;
+  $('notices').appendChild(d);
+}
+
+/* ---------- loading ---------- */
+async function load(opts) {
+  opts = opts || {};
+  $('notices').textContent = '';
+  let r;
+  try {
+    r = await api({ action: 'data', code: code });
+  } catch (e) {
+    if (opts.fromSignin) throw e;
+    show('main');
+    notice('Could not reach the server. Check your connection and tap Refresh.', true);
+    return false;
+  }
+  if (!r || !r.ok) {
+    if (r && r.error === 'bad_code') {
+      clearSavedCode(); code = ''; data = null;
+      show('signin');
+      $('signinMsg').textContent = opts.fromSignin
+        ? 'That code was not recognized. Check it and try again.'
+        : 'Your code is no longer active. Ask your coach for a new one.';
+      return false;
+    }
+    show('main');
+    notice(r && r.error === 'sheet_layout'
+      ? 'The sheet layout has changed. Tell your coach the Availability tab needs a Tournament and Status column.'
+      : 'Something went wrong on the server. Try again in a minute.', true);
+    return false;
+  }
+  data = r;
+  lastLoad = Date.now();
+  $('who').textContent = 'Signed in as ' + r.family;
+  show('main');
+  (r.warnings || []).forEach((w) => notice(w, false));
+  renderAll();
+  return true;
+}
+
+/* ---------- rendering ---------- */
+function cls(v) {
+  if (!v) return 'none';
+  if (v === 'Available') return 'yes';
+  if (/^(Not|Out)/.test(v)) return 'no';
+  return 'maybe';
+}
+
+function parseDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+function dateBlock(s) {
+  const d = parseDate(s);
+  const box = document.createElement('div');
+  box.className = 'when';
+  if (!d) {
+    box.classList.add('text');
+    box.textContent = s || 'Date TBD';
+    return box;
+  }
+  const mo = document.createElement('div'); mo.className = 'mo';
+  mo.textContent = d.toLocaleDateString(undefined, { month: 'short' });
+  const day = document.createElement('span'); day.className = 'day';
+  day.textContent = d.getDate();
+  const dow = document.createElement('div'); dow.className = 'dow';
+  dow.textContent = d.toLocaleDateString(undefined, { weekday: 'short' });
+  box.append(mo, day, dow);
+  return box;
+}
+
+function statusChip(s) {
+  if (!s) return null;
+  const c = document.createElement('span');
+  c.className = 'chip' + (/^Confirmed/.test(s) ? ' confirmed' : /^(Thinking|Either)/.test(s) ? ' thinking' : '');
+  c.textContent = s;
+  return c;
+}
+
+function metaLine(t) {
+  const p = document.createElement('p');
+  p.className = 'meta';
+  const parts = [];
+  if (t.location) parts.push(document.createTextNode(t.location));
+  if (t.hotels) {
+    if (/^https:\/\/\S+$/.test(t.hotels)) {
+      const a = document.createElement('a');
+      a.href = t.hotels; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Hotel info';
+      parts.push(a);
+    } else {
+      parts.push(document.createTextNode('Hotel: ' + t.hotels));
+    }
+  }
+  parts.forEach((n, i) => {
+    if (i) p.appendChild(document.createTextNode(' \u2022 '));
+    p.appendChild(n);
+  });
+  return parts.length ? p : null;
+}
+
+function renderTournament(t) {
+  const el = document.createElement('article');
+  el.className = 'game';
+  el.dataset.row = t.row;
+
+  const head = document.createElement('div');
+  head.className = 'game-head';
+  head.appendChild(dateBlock(t.date));
+  const info = document.createElement('div');
+  const h = document.createElement('h2'); h.textContent = t.name;
+  info.appendChild(h);
+  const meta = metaLine(t); if (meta) info.appendChild(meta);
+  const chip = statusChip(t.status); if (chip) info.appendChild(chip);
+  head.appendChild(info);
+  el.appendChild(head);
+
+  // tally + meter
+  const counts = { yes: 0, maybe: 0, no: 0, none: 0 };
+  data.players.forEach((p) => { counts[cls(t.answers[p.name])]++; });
+  const tally = document.createElement('p');
+  tally.className = 'tally';
+  tally.append(counts.yes + ' of ' + data.players.length + ' available');
+  const extra = [];
+  if (counts.maybe) extra.push(counts.maybe + ' partial');
+  if (counts.no) extra.push(counts.no + ' out');
+  if (counts.none) extra.push(counts.none + ' not answered');
+  if (extra.length) {
+    const s = document.createElement('span');
+    s.textContent = ' \u2013 ' + extra.join(', ');
+    tally.appendChild(s);
+  }
+  el.appendChild(tally);
+
+  const meter = document.createElement('div');
+  meter.className = 'meter';
+  meter.setAttribute('aria-hidden', 'true');
+  ['yes', 'maybe', 'no', 'none'].forEach((k) => {
+    for (let i = 0; i < counts[k]; i++) { const seg = document.createElement('i'); seg.className = k; meter.appendChild(seg); }
+  });
+  el.appendChild(meter);
+
+  // lineup: your players first
+  const ul = document.createElement('ul');
+  ul.className = 'lineup';
+  const ordered = data.players.slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
+  ordered.forEach((p) => {
+    const li = document.createElement('li');
+    if (p.mine) li.className = 'mine';
+    const name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name;
+    li.appendChild(name);
+    const val = t.answers[p.name] || '';
+    if (p.mine) {
+      li.appendChild(makeSelect(t, p, val));
+    } else {
+      const s = document.createElement('span');
+      s.className = 'state ' + cls(val);
+      s.textContent = val || 'Not answered';
+      li.appendChild(s);
+    }
+    ul.appendChild(li);
+  });
+  el.appendChild(ul);
+  return el;
+}
+
+function makeSelect(t, p, val) {
+  const sel = document.createElement('select');
+  sel.className = 'state ' + cls(val);
+  sel.setAttribute('aria-label', p.name + ' availability for ' + t.name);
+  const opts = [''].concat(data.options);
+  opts.forEach((o) => {
+    const op = document.createElement('option');
+    op.value = o; op.textContent = o || 'Not answered';
+    if (o === val) op.selected = true;
+    sel.appendChild(op);
+  });
+  // A value the page does not know about (typed in the sheet) still shows up.
+  if (val && opts.indexOf(val) < 0) {
+    const op = document.createElement('option');
+    op.value = val; op.textContent = val; op.selected = true;
+    sel.insertBefore(op, sel.children[1]);
+  }
+  sel.addEventListener('change', () => save(t, p, sel));
+  return sel;
+}
+
+async function save(t, p, sel) {
+  const prev = t.answers[p.name] || '';
+  const next = sel.value;
+  if (next === prev) return;
+  sel.disabled = true;
+  let ok = false;
+  try {
+    const r = await api({ action: 'set', code: code, row: t.row, player: p.name, value: next });
+    ok = !!(r && r.ok);
+    if (!ok && r && r.error === 'bad_code') {
+      clearSavedCode(); code = ''; show('signin');
+      $('signinMsg').textContent = 'Your code is no longer active. Ask your coach for a new one.';
+      return;
+    }
+  } catch (e) { ok = false; }
+  if (ok) {
+    t.answers[p.name] = next;
+    toast('Saved ' + p.name + ': ' + (next || 'Not answered'));
+  } else {
+    t.answers[p.name] = prev;
+    toast('Could not save. Your answer was not changed.');
+  }
+  const fresh = renderTournament(t);
+  const old = document.querySelector('.game[data-row="' + t.row + '"]');
+  if (old) old.replaceWith(fresh);
+}
+
+function renderAll() {
+  const list = $('list');
+  list.textContent = '';
+  if (!data.tournaments.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    const s = document.createElement('strong'); s.textContent = 'No tournaments yet';
+    e.append(s, 'Check back once your coach adds the schedule.');
+    list.appendChild(e);
+    return;
+  }
+  const sorted = data.tournaments.slice().sort((a, b) => {
+    const da = parseDate(a.date), db = parseDate(b.date);
+    if (da && db) return da - db;
+    if (da) return -1;
+    if (db) return 1;
+    return a.row - b.row;
+  });
+  sorted.forEach((t) => list.appendChild(renderTournament(t)));
+}
+
+/* ---------- sign in / out ---------- */
+$('signinForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const entered = $('code').value.trim();
+  if (!entered) return;
+  $('go').disabled = true;
+  $('signinMsg').textContent = '';
+  code = entered;
+  try {
+    const ok = await load({ fromSignin: true });
+    if (ok) saveCode(code, $('keep').checked);
+  } catch (e) {
+    $('signinMsg').textContent = 'Could not reach the server. Check your connection and try again.';
+  } finally {
+    $('go').disabled = false;
+  }
+});
+
+$('signout').addEventListener('click', () => {
+  clearSavedCode(); code = ''; data = null;
+  $('code').value = '';
+  $('signinMsg').textContent = '';
+  show('signin');
+});
+
+$('refresh').addEventListener('click', () => load());
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && code && Date.now() - lastLoad > 60000) load();
+});
+
+/* ---------- start ---------- */
+(function init() {
+  document.title = CONFIG.TEAM_NAME;
+  $('teamName').textContent = CONFIG.TEAM_NAME;
+  $('signinTitle').textContent = CONFIG.TEAM_NAME;
+
+  if (CONFIG.SCRIPT_URL.indexOf('PASTE_') === 0) {
+    show('main');
+    notice('Setup needed: paste your Apps Script web app URL into CONFIG.SCRIPT_URL at the top of the script in index.html.', true);
+    return;
+  }
+
+  // A personal link looks like https://site/#code=ABCDE-12345. Save it, then remove it from the address bar.
+  const m = /(?:^#|&)code=([^&]+)/.exec(location.hash);
+  if (m) {
+    code = decodeURIComponent(m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+    saveCode(code, true);
+  } else {
+    code = loadSavedCode();
+  }
+
+  if (code) {
+    load();
+  } else {
+    show('signin');
+  }
+})();
+</script>
+</body>
+</html>
