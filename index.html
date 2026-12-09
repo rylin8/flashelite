@@ -158,7 +158,7 @@
 
   /* ---- players ---- */
   .pl { border-bottom: 1px solid var(--line); padding: 14px 0; }
-  .pl-head { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
+  .pl-head { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; }
   .num {
     background: var(--ball); color: var(--on-accent); border-radius: 8px; height: 56px;
     display: flex; align-items: center; justify-content: center;
@@ -166,8 +166,26 @@
   }
   .num.blank { background: var(--none-bg); color: var(--muted); font-size: 22px; }
   .pl h2 { font: 700 24px/1.05 var(--display); margin: 0; }
+  .avatar { position: relative; width: 64px; height: 64px; }
+  .pic {
+    width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--field); color: var(--field-ink);
+    display: flex; align-items: center; justify-content: center; font: 700 24px/1 var(--display);
+  }
+  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic.small { width: 56px; height: 56px; font-size: 20px; }
+  .avatar .badge {
+    position: absolute; right: -7px; bottom: -7px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+    background: var(--ball); color: var(--on-accent); font: 700 16px/24px var(--display); text-align: center; border: 2px solid var(--chalk);
+  }
+  .photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0 2px; }
+  .btn2 {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px;
+    font-weight: 600; font-size: 15px; cursor: pointer;
+  }
+  .btn2:hover { border-color: var(--field); }
+  .btn2:disabled { opacity: .6; cursor: wait; }
   .sub { color: var(--muted); font-size: 14px; margin: 3px 0 0; }
-  details.edit { margin: 10px 0 0 70px; }
+  details.edit { margin: 14px 0 0 80px; }
   details.edit summary {
     cursor: pointer; font-weight: 600; font-size: 15px; color: var(--field); padding: 6px 0; width: fit-content;
   }
@@ -263,6 +281,7 @@ let code = '';
 let data = null;
 let lastLoad = 0;
 let tab = 'tournaments';
+let photoMap = {};
 
 /* ---------- storage (works even if the browser blocks it) ---------- */
 function saveCode(c, persistent) {
@@ -334,7 +353,7 @@ function notice(text, bad) {
 }
 
 function signedOut(message) {
-  clearSavedCode(); code = ''; data = null;
+  clearSavedCode(); code = ''; data = null; photoMap = {};
   show('signin');
   $('signinMsg').textContent = message || '';
 }
@@ -374,6 +393,7 @@ async function load(opts) {
   renderAll();
   renderRoster();
   setTab(tab);
+  loadPhotos();
   return true;
 }
 
@@ -603,6 +623,156 @@ const FIELD_NAMES = {
   p2name: 'parent 2 name', p2email: 'parent 2 email', p2phone: 'parent 2 phone'
 };
 
+/* ---------- photos ---------- */
+function initials(p) {
+  return ((p.first || '').charAt(0) + (p.last || '').charAt(0)).toUpperCase() || '?';
+}
+
+function paintPic(pic, p) {
+  pic.textContent = '';
+  const src = photoMap[p.name];
+  if (src && src.indexOf('data:image/jpeg;base64,') === 0) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = src;
+    pic.appendChild(img);
+  } else {
+    pic.textContent = initials(p);
+  }
+}
+
+function makeAvatar(p) {
+  const a = document.createElement('div');
+  a.className = 'avatar';
+  a.dataset.name = p.name;
+  a.setAttribute('role', 'img');
+  a.setAttribute('aria-label', p.name + (p.number ? ', number ' + p.number : ''));
+  const pic = document.createElement('div');
+  pic.className = 'pic';
+  paintPic(pic, p);
+  a.appendChild(pic);
+  if (p.number) {
+    const b = document.createElement('span');
+    b.className = 'badge';
+    b.textContent = p.number;
+    a.appendChild(b);
+  }
+  return a;
+}
+
+function refreshAvatars() {
+  document.querySelectorAll('.avatar').forEach((a) => {
+    const p = data && data.roster.find((x) => x.name === a.dataset.name);
+    if (p) paintPic(a.querySelector('.pic'), p);
+  });
+}
+
+async function loadPhotos() {
+  try {
+    const r = await api({ action: 'photos', code: code });
+    if (r && r.ok) { photoMap = r.photos || {}; refreshAvatars(); }
+  } catch (e) { /* photos are optional; initials stay in place */ }
+}
+
+// Center-crop to a square and shrink until it fits comfortably in one sheet cell.
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!side) throw new Error('empty');
+        const sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+        for (const size of [256, 192, 128]) {
+          const c = document.createElement('canvas');
+          c.width = c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          for (let q = 0.85; q >= 0.4; q -= 0.1) {
+            const d = c.toDataURL('image/jpeg', q);
+            if (d.length <= 40000) { resolve(d); return; }
+          }
+        }
+        reject(new Error('too big'));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    img.src = url;
+  });
+}
+
+function photoControls(p) {
+  const wrap = document.createElement('div');
+  wrap.className = 'photo-row';
+  const pic = document.createElement('div');
+  pic.className = 'pic small';
+  paintPic(pic, p);
+
+  const file = document.createElement('input');
+  file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  const choose = document.createElement('button');
+  choose.type = 'button'; choose.className = 'btn2';
+  const remove = document.createElement('button');
+  remove.type = 'button'; remove.className = 'btn2';
+  remove.textContent = 'Remove photo';
+  const msg = document.createElement('p');
+  msg.className = 'msg'; msg.setAttribute('role', 'status');
+  msg.style.cssText = 'flex-basis:100%;margin:0;min-height:1.2em;font-size:14px';
+
+  function sync() {
+    choose.textContent = photoMap[p.name] ? 'Change photo' : 'Add photo';
+    remove.hidden = !photoMap[p.name];
+    paintPic(pic, p);
+    refreshAvatars();
+  }
+  sync();
+
+  const why = {
+    not_allowed: 'Only this player\u2019s family can change the photo.',
+    bad_value: 'That photo couldn\u2019t be saved. Try a different one.',
+    sheet_layout: 'Player info isn\u2019t set up in the sheet yet. Ask your coach.'
+  };
+  async function send(image, doneText) {
+    choose.disabled = remove.disabled = true;
+    msg.textContent = 'Saving\u2026';
+    try {
+      const r = await api({ action: 'setPhoto', code: code, player: p.name, image: image });
+      if (r && r.ok) {
+        if (image) photoMap[p.name] = image; else delete photoMap[p.name];
+        msg.textContent = doneText;
+        sync();
+      } else if (r && r.error === 'bad_code') {
+        signedOut('Your code is no longer active. Ask your coach for a new one.');
+        return;
+      } else {
+        msg.textContent = (r && why[r.error]) || 'Could not save. Try again in a minute.';
+      }
+    } catch (e) {
+      msg.textContent = 'Could not reach the server. Nothing was changed.';
+    }
+    choose.disabled = remove.disabled = false;
+  }
+
+  choose.addEventListener('click', () => file.click());
+  remove.addEventListener('click', () => send('', 'Photo removed.'));
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0];
+    file.value = '';
+    if (!f) return;
+    msg.textContent = 'Preparing photo\u2026';
+    let img;
+    try { img = await shrinkPhoto(f); } catch (e) { msg.textContent = 'Could not read that image. Try a JPEG or PNG.'; return; }
+    send(img, 'Photo saved.');
+  });
+
+  wrap.append(pic, choose, remove, file, msg);
+  return wrap;
+}
+
 function renderPlayer(p) {
   const el = document.createElement('article');
   el.className = 'pl';
@@ -610,10 +780,6 @@ function renderPlayer(p) {
 
   const head = document.createElement('div');
   head.className = 'pl-head';
-  const num = document.createElement('div');
-  num.className = 'num' + (p.number ? '' : ' blank');
-  num.textContent = p.number || '\u2013';
-  num.setAttribute('aria-label', p.number ? 'Jersey number ' + p.number : 'No jersey number yet');
   const info = document.createElement('div');
   const h = document.createElement('h2'); h.textContent = p.name;
   info.appendChild(h);
@@ -621,7 +787,7 @@ function renderPlayer(p) {
   sub.className = 'sub';
   sub.textContent = p.positions && p.positions.length ? p.positions.join(', ') : 'No positions listed';
   info.appendChild(sub);
-  head.append(num, info);
+  head.append(makeAvatar(p), info);
   el.appendChild(head);
 
   if (!p.mine) return el;
@@ -631,6 +797,7 @@ function renderPlayer(p) {
   const sum = document.createElement('summary');
   sum.textContent = data.coach ? 'Edit player info' : 'Edit info';
   det.appendChild(sum);
+  if (p.canPhoto) det.appendChild(photoControls(p));
 
   const form = document.createElement('form');
   form.className = 'form';
