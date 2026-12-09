@@ -4,40 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Team availability</title>
+<title>Team planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* THEME: change these colors to restyle the whole page. */
   :root {
-    --field: #1d4a38;
-    --field-ink: #f3f6ef;
-    --chalk: #f5f6f1;
+    --field: #0f2f52;
+    --field-ink: #ffffff;
+    --chalk: #f1f3f6;
     --card: #ffffff;
-    --ink: #15201a;
-    --muted: #5d6a62;
-    --line: #d9ddd3;
-    --ball: #dde845;
+    --ink: #1c2733;
+    --muted: #5b6672;
+    --line: #d9dee5;
+    --ball: #c8102e;
+    --ball-bright: #ef3b4d;
+    --on-accent: #ffffff;
     --yes-bg: #d7ecd4;  --yes-fg: #1c5a2a;  --yes: #3f9c52;
     --maybe-bg: #fbeab6; --maybe-fg: #6b4e00; --maybe: #e2a82a;
     --no-bg: #f6d3cf;   --no-fg: #8a2a22;   --no: #cf5a4e;
-    --none-bg: #e9ebe4; --none-fg: #5d6a62; --none: #c4c9bf;
+    --none-bg: #e7eaef; --none-fg: #5b6672; --none: #c5ccd6;
     --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
     --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --field: #12301f;
-      --field-ink: #eef3e8;
-      --chalk: #0f1713;
-      --card: #17221c;
-      --ink: #e8eee6;
-      --muted: #9aa89f;
-      --line: #2b3a31;
+      --field: #081a30;
+      --field-ink: #f2f5f9;
+      --chalk: #0a111b;
+      --card: #121c2b;
+      --ink: #e8edf3;
+      --muted: #9aa7b6;
+      --line: #263548;
+      --ball: #ff5d6c;
+      --ball-bright: #ff5d6c;
+      --on-accent: #2a0a0f;
       --yes-bg: #1f3d29;  --yes-fg: #a9dfb3;
       --maybe-bg: #44381a; --maybe-fg: #f1d687;
       --no-bg: #482522;   --no-fg: #f1b3ab;
-      --none-bg: #222e27; --none-fg: #9aa89f; --none: #3a4a40;
+      --none-bg: #1b2736; --none-fg: #9aa7b6; --none: #34465c;
     }
   }
   * { box-sizing: border-box; }
@@ -48,23 +54,31 @@
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
   button, select, input { font: inherit; color: inherit; }
-  :focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
-  .hidden { display: none !important; }
+  :focus-visible { outline: 3px solid var(--ball-bright); outline-offset: 2px; }
+  [hidden], .hidden { display: none !important; }
 
-  /* ---- header ---- */
+  /* ---- header + tabs ---- */
   .top {
+    position: sticky; top: 0; z-index: 4;
     background: var(--field); color: var(--field-ink);
-    padding: calc(14px + env(safe-area-inset-top, 0)) 18px 14px;
-    border-bottom: 4px solid var(--ball);
+    padding: calc(14px + env(safe-area-inset-top, 0)) 18px 0;
   }
-  .top-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
-  .top h1 { font: 700 28px/1 var(--display); letter-spacing: .01em; margin: 0; flex: 1; }
-  .who { font-size: 13px; opacity: .85; display: block; margin-top: 4px; font-family: var(--body); font-weight: 400; letter-spacing: 0; }
-  .top button {
+  .top-inner { max-width: 720px; margin: 0 auto; }
+  .top-row { display: flex; align-items: center; gap: 10px; }
+  .top h1 { font: italic 700 28px/1 var(--display); letter-spacing: .01em; margin: 0; flex: 1; }
+  .who { font-style: normal; font-size: 13px; opacity: .85; display: block; margin-top: 4px; font-family: var(--body); font-weight: 400; letter-spacing: 0; }
+  .top-row button {
     background: transparent; border: 1px solid rgba(243,246,239,.45); color: var(--field-ink);
     border-radius: 6px; padding: 7px 11px; font-size: 14px; cursor: pointer;
   }
-  .top button:hover { background: rgba(255,255,255,.1); }
+  .top-row button:hover { background: rgba(255,255,255,.1); }
+  .tabs { display: flex; gap: 22px; margin-top: 12px; }
+  .tab {
+    background: none; border: 0; border-bottom: 4px solid transparent; color: var(--field-ink);
+    opacity: .72; padding: 8px 2px 8px; font: 700 20px/1 var(--display); letter-spacing: .02em; cursor: pointer;
+  }
+  .tab:hover { opacity: 1; }
+  .tab[aria-selected="true"] { opacity: 1; border-bottom-color: var(--ball-bright); }
 
   main { max-width: 720px; margin: 0 auto; padding: 8px 18px 60px; }
 
@@ -72,12 +86,13 @@
   .signin { max-width: 420px; margin: 56px auto 0; padding: 0 18px; }
   .signin h2 { font: 700 34px/1.05 var(--display); margin: 0 0 8px; }
   .signin p { color: var(--muted); margin: 0 0 22px; }
-  .signin label { display: block; font-weight: 600; margin-bottom: 6px; }
-  .signin input[type=text] {
-    width: 100%; padding: 13px 14px; border: 2px solid var(--line); border-radius: 8px;
-    background: var(--card); font-size: 18px; letter-spacing: .04em;
+  .signin label.lbl { display: block; font-weight: 600; margin-bottom: 6px; }
+  .field {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 8px;
+    background: var(--card); font-size: 17px;
   }
-  .signin input[type=text]:focus { border-color: var(--field); outline: none; box-shadow: 0 0 0 3px var(--ball); }
+  .field:focus { border-color: var(--field); outline: none; box-shadow: 0 0 0 3px var(--ball); }
+  #code { font-size: 18px; letter-spacing: .04em; }
   .keep { display: flex; align-items: center; gap: 8px; margin: 14px 0 20px; color: var(--muted); font-size: 15px; }
   .keep input { width: 18px; height: 18px; accent-color: var(--field); }
   .go {
@@ -86,12 +101,14 @@
   }
   .go:disabled { opacity: .6; cursor: wait; }
   .msg { margin: 14px 0 0; min-height: 1.4em; color: var(--no-fg); font-size: 15px; }
+  .msg.ok { color: var(--yes-fg); }
 
   /* ---- notices ---- */
   .notice { margin: 14px 0 0; padding: 11px 14px; border-radius: 8px; background: var(--maybe-bg); color: var(--maybe-fg); font-size: 15px; }
   .notice.bad { background: var(--no-bg); color: var(--no-fg); }
   .empty { padding: 48px 0; text-align: center; color: var(--muted); }
   .empty strong { display: block; font: 700 24px var(--display); color: var(--ink); margin-bottom: 4px; }
+  .intro { color: var(--muted); font-size: 15px; margin: 16px 0 4px; }
 
   /* ---- tournaments ---- */
   .game { border-bottom: 1px solid var(--line); padding: 22px 0 20px; }
@@ -138,11 +155,44 @@
   .state.none { background: var(--none-bg); color: var(--none-fg); }
   select.state { cursor: pointer; border-color: currentColor; appearance: auto; }
   select.state:disabled { opacity: .6; cursor: wait; }
-  .saving { font-size: 12px; color: var(--muted); }
+
+  /* ---- players ---- */
+  .pl { border-bottom: 1px solid var(--line); padding: 14px 0; }
+  .pl-head { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
+  .num {
+    background: var(--ball); color: var(--on-accent); border-radius: 8px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    font: 700 30px/1 var(--display);
+  }
+  .num.blank { background: var(--none-bg); color: var(--muted); font-size: 22px; }
+  .pl h2 { font: 700 24px/1.05 var(--display); margin: 0; }
+  .sub { color: var(--muted); font-size: 14px; margin: 3px 0 0; }
+  details.edit { margin: 10px 0 0 70px; }
+  details.edit summary {
+    cursor: pointer; font-weight: 600; font-size: 15px; color: var(--field); padding: 6px 0; width: fit-content;
+  }
+  @media (prefers-color-scheme: dark) { details.edit summary { color: var(--ball); } }
+  .form { display: grid; gap: 14px; padding: 8px 0 4px; max-width: 460px; }
+  .form label.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .form .hint { font-weight: 400; color: var(--muted); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding: 10px 14px 14px; display: grid; gap: 12px; }
+  .form legend { font: 700 18px/1 var(--display); padding: 0 6px; }
+  .poss { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pos { position: relative; }
+  .pos input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .pos span {
+    display: inline-block; min-width: 46px; text-align: center; padding: 7px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px;
+  }
+  .pos input:checked + span { background: var(--ball); color: var(--on-accent); border-color: var(--ball); }
+  .pos input:focus-visible + span { outline: 3px solid var(--field); outline-offset: 2px; }
+  .form .go { width: auto; padding: 11px 20px; font-size: 16px; justify-self: start; }
+  .form .msg { margin: 0; min-height: 1.2em; font-size: 14px; }
 
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0));
-    background: var(--ink); color: var(--chalk); padding: 10px 16px; border-radius: 8px; font-size: 15px; z-index: 5; max-width: 90vw;
+    background: var(--ink); color: var(--chalk); padding: 10px 16px; border-radius: 8px; font-size: 15px; z-index: 6; max-width: 90vw;
   }
 
   @media (max-width: 480px) {
@@ -150,6 +200,8 @@
     .state, select.state { min-width: 0; flex: 1 1 150px; }
     .pname { flex: 1 1 100%; }
     .game h2 { font-size: 24px; }
+    details.edit { margin-left: 0; }
+    .row2 { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .state, .chip, .meter i { transition: background-color .2s, color .2s; }
@@ -160,18 +212,24 @@
 
 <header class="top hidden" id="top">
   <div class="top-inner">
-    <h1><span id="teamName"></span><span class="who" id="who"></span></h1>
-    <button type="button" id="refresh">Refresh</button>
-    <button type="button" id="signout">Sign out</button>
+    <div class="top-row">
+      <h1><span id="teamName"></span><span class="who" id="who"></span></h1>
+      <button type="button" id="refresh">Refresh</button>
+      <button type="button" id="signout">Sign out</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-tournaments" aria-controls="panel-tournaments" aria-selected="true">Tournaments</button>
+      <button class="tab" role="tab" id="tab-players" aria-controls="panel-players" aria-selected="false" tabindex="-1">Players</button>
+    </div>
   </div>
 </header>
 
 <section class="signin hidden" id="signin">
-  <h2 id="signinTitle">Team availability</h2>
+  <h2 id="signinTitle">Team planner</h2>
   <p>Enter the code your coach gave you to see tournaments and mark who can play.</p>
   <form id="signinForm" autocomplete="off">
-    <label for="code">Your code</label>
-    <input type="text" id="code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+    <label class="lbl" for="code">Your code</label>
+    <input class="field" type="text" id="code" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
     <label class="keep"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
     <button class="go" id="go" type="submit">Sign in</button>
     <p class="msg" id="signinMsg" role="alert"></p>
@@ -180,7 +238,13 @@
 
 <main class="hidden" id="main">
   <div id="notices"></div>
-  <div id="list" aria-live="polite"></div>
+  <div id="panel-tournaments" role="tabpanel" aria-labelledby="tab-tournaments">
+    <div id="list" aria-live="polite"></div>
+  </div>
+  <div id="panel-players" role="tabpanel" aria-labelledby="tab-players" hidden>
+    <p class="intro" id="rosterIntro"></p>
+    <div id="roster"></div>
+  </div>
 </main>
 
 <div class="toast hidden" id="toast" role="status"></div>
@@ -188,7 +252,7 @@
 <script>
 // ====== Settings: edit these two lines ======
 const CONFIG = {
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbykgdqffWJl16NXAlVx8SFSJFxifWyYZMXnpmcs1aUoeUFVDbFsGyobFlYiNaZ9cwp0/exec',
+  SCRIPT_URL: 'PASTE_YOUR_WEB_APP_URL_HERE',
   TEAM_NAME: 'Flash Elite 12U'
 };
 // ============================================
@@ -198,6 +262,7 @@ const $ = (id) => document.getElementById(id);
 let code = '';
 let data = null;
 let lastLoad = 0;
+let tab = 'tournaments';
 
 /* ---------- storage (works even if the browser blocks it) ---------- */
 function saveCode(c, persistent) {
@@ -233,6 +298,26 @@ function show(which) {
   $('main').classList.toggle('hidden', which !== 'main');
 }
 
+function setTab(name, focus) {
+  tab = name;
+  ['tournaments', 'players'].forEach((n) => {
+    const t = $('tab-' + n);
+    const on = n === name;
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+    $('panel-' + n).hidden = !on;
+    if (on && focus) t.focus();
+  });
+}
+$('tab-tournaments').addEventListener('click', () => setTab('tournaments'));
+$('tab-players').addEventListener('click', () => setTab('players'));
+document.querySelector('.tabs').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    setTab(tab === 'tournaments' ? 'players' : 'tournaments', true);
+  }
+});
+
 function toast(text) {
   const t = $('toast');
   t.textContent = text;
@@ -246,6 +331,12 @@ function notice(text, bad) {
   d.className = 'notice' + (bad ? ' bad' : '');
   d.textContent = text;
   $('notices').appendChild(d);
+}
+
+function signedOut(message) {
+  clearSavedCode(); code = ''; data = null;
+  show('signin');
+  $('signinMsg').textContent = message || '';
 }
 
 /* ---------- loading ---------- */
@@ -263,11 +354,9 @@ async function load(opts) {
   }
   if (!r || !r.ok) {
     if (r && r.error === 'bad_code') {
-      clearSavedCode(); code = ''; data = null;
-      show('signin');
-      $('signinMsg').textContent = opts.fromSignin
+      signedOut(opts.fromSignin
         ? 'That code was not recognized. Check it and try again.'
-        : 'Your code is no longer active. Ask your coach for a new one.';
+        : 'Your code is no longer active. Ask your coach for a new one.');
       return false;
     }
     show('main');
@@ -277,15 +366,18 @@ async function load(opts) {
     return false;
   }
   data = r;
+  data.roster = data.roster || [];
   lastLoad = Date.now();
   $('who').textContent = 'Signed in as ' + r.family;
   show('main');
   (r.warnings || []).forEach((w) => notice(w, false));
   renderAll();
+  renderRoster();
+  setTab(tab);
   return true;
 }
 
-/* ---------- rendering ---------- */
+/* ---------- tournaments ---------- */
 function cls(v) {
   if (!v) return 'none';
   if (v === 'Available') return 'yes';
@@ -362,7 +454,6 @@ function renderTournament(t) {
   head.appendChild(info);
   el.appendChild(head);
 
-  // tally + meter
   const counts = { yes: 0, maybe: 0, no: 0, none: 0 };
   data.players.forEach((p) => { counts[cls(t.answers[p.name])]++; });
   const tally = document.createElement('p');
@@ -387,13 +478,12 @@ function renderTournament(t) {
   });
   el.appendChild(meter);
 
-  // lineup: your players first
   const ul = document.createElement('ul');
   ul.className = 'lineup';
   const ordered = data.players.slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
   ordered.forEach((p) => {
     const li = document.createElement('li');
-    if (p.mine) li.className = 'mine';
+    if (p.mine && !data.coach) li.className = 'mine';
     const name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name;
     li.appendChild(name);
     const val = t.answers[p.name] || '';
@@ -422,17 +512,16 @@ function makeSelect(t, p, val) {
     if (o === val) op.selected = true;
     sel.appendChild(op);
   });
-  // A value the page does not know about (typed in the sheet) still shows up.
   if (val && opts.indexOf(val) < 0) {
     const op = document.createElement('option');
     op.value = val; op.textContent = val; op.selected = true;
     sel.insertBefore(op, sel.children[1]);
   }
-  sel.addEventListener('change', () => save(t, p, sel));
+  sel.addEventListener('change', () => saveAnswer(t, p, sel));
   return sel;
 }
 
-async function save(t, p, sel) {
+async function saveAnswer(t, p, sel) {
   const prev = t.answers[p.name] || '';
   const next = sel.value;
   if (next === prev) return;
@@ -442,8 +531,7 @@ async function save(t, p, sel) {
     const r = await api({ action: 'set', code: code, row: t.row, player: p.name, value: next });
     ok = !!(r && r.ok);
     if (!ok && r && r.error === 'bad_code') {
-      clearSavedCode(); code = ''; show('signin');
-      $('signinMsg').textContent = 'Your code is no longer active. Ask your coach for a new one.';
+      signedOut('Your code is no longer active. Ask your coach for a new one.');
       return;
     }
   } catch (e) { ok = false; }
@@ -480,6 +568,221 @@ function renderAll() {
   sorted.forEach((t) => list.appendChild(renderTournament(t)));
 }
 
+/* ---------- players ---------- */
+function makeInput(type, value, max, extra) {
+  const i = document.createElement('input');
+  i.className = 'field';
+  i.type = type;
+  i.maxLength = max;
+  i.value = value || '';
+  i.autocomplete = 'off';
+  if (extra) Object.keys(extra).forEach((k) => { i[k] = extra[k]; });
+  return i;
+}
+
+function labeled(labelText, hint, input) {
+  const wrap = document.createElement('div');
+  const lab = document.createElement('label');
+  lab.className = 'lbl';
+  lab.textContent = labelText;
+  if (hint) {
+    const h = document.createElement('span');
+    h.className = 'hint';
+    h.textContent = ' ' + hint;
+    lab.appendChild(h);
+  }
+  input.id = 'f' + Math.random().toString(36).slice(2, 9);
+  lab.htmlFor = input.id;
+  wrap.append(lab, input);
+  return wrap;
+}
+
+const FIELD_NAMES = {
+  first: 'first name', last: 'last name', number: 'number', positions: 'positions',
+  p1name: 'parent 1 name', p1email: 'parent 1 email', p1phone: 'parent 1 phone',
+  p2name: 'parent 2 name', p2email: 'parent 2 email', p2phone: 'parent 2 phone'
+};
+
+function renderPlayer(p) {
+  const el = document.createElement('article');
+  el.className = 'pl';
+  el.dataset.name = p.name;
+
+  const head = document.createElement('div');
+  head.className = 'pl-head';
+  const num = document.createElement('div');
+  num.className = 'num' + (p.number ? '' : ' blank');
+  num.textContent = p.number || '\u2013';
+  num.setAttribute('aria-label', p.number ? 'Jersey number ' + p.number : 'No jersey number yet');
+  const info = document.createElement('div');
+  const h = document.createElement('h2'); h.textContent = p.name;
+  info.appendChild(h);
+  const sub = document.createElement('p');
+  sub.className = 'sub';
+  sub.textContent = p.positions && p.positions.length ? p.positions.join(', ') : 'No positions listed';
+  info.appendChild(sub);
+  head.append(num, info);
+  el.appendChild(head);
+
+  if (!p.mine) return el;
+
+  const det = document.createElement('details');
+  det.className = 'edit';
+  const sum = document.createElement('summary');
+  sum.textContent = data.coach ? 'Edit player info' : 'Edit info';
+  det.appendChild(sum);
+
+  const form = document.createElement('form');
+  form.className = 'form';
+  form.noValidate = true;
+
+  // Player
+  const inFirst = makeInput('text', p.first, 40);
+  const inLast = makeInput('text', p.last, 40);
+  const row = document.createElement('div');
+  row.className = 'row2';
+  row.append(labeled('First name', '', inFirst), labeled('Last name', '', inLast));
+  form.appendChild(row);
+
+  const inNum = makeInput('text', p.number, 2, { inputMode: 'numeric' });
+  form.appendChild(labeled('Jersey number', '(1\u20132 digits)', inNum));
+
+  // Positions as toggle chips
+  const posWrap = document.createElement('div');
+  const posLab = document.createElement('span');
+  posLab.className = 'lbl';
+  posLab.style.cssText = 'display:block;font-size:14px;font-weight:600;margin-bottom:6px';
+  posLab.textContent = 'Primary positions ';
+  const posHint = document.createElement('span');
+  posHint.className = 'hint';
+  posHint.textContent = '(pick any)';
+  posLab.appendChild(posHint);
+  const poss = document.createElement('div');
+  poss.className = 'poss';
+  poss.setAttribute('role', 'group');
+  poss.setAttribute('aria-label', 'Primary positions');
+  const boxes = [];
+  (data.positionChoices || []).forEach((pos) => {
+    const lab = document.createElement('label');
+    lab.className = 'pos';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.value = pos;
+    cb.checked = (p.positions || []).indexOf(pos) >= 0;
+    const span = document.createElement('span');
+    span.textContent = pos;
+    lab.append(cb, span);
+    poss.appendChild(lab);
+    boxes.push(cb);
+  });
+  posWrap.append(posLab, poss);
+  form.appendChild(posWrap);
+
+  // Parents
+  function parentSet(n) {
+    const fs = document.createElement('fieldset');
+    const lg = document.createElement('legend');
+    lg.textContent = 'Parent/guardian ' + n + (n === 2 ? ' (optional)' : '');
+    fs.appendChild(lg);
+    const nm = makeInput('text', p['p' + n + 'name'], 60);
+    const em = makeInput('email', p['p' + n + 'email'], 100, { inputMode: 'email' });
+    const ph = makeInput('tel', p['p' + n + 'phone'], 20, { inputMode: 'tel' });
+    fs.append(labeled('Name', '', nm), labeled('Email', '', em), labeled('Phone', '', ph));
+    form.appendChild(fs);
+    return { name: nm, email: em, phone: ph };
+  }
+  const par1 = parentSet(1);
+  const par2 = parentSet(2);
+
+  const btn = document.createElement('button');
+  btn.className = 'go'; btn.type = 'submit'; btn.textContent = 'Save changes';
+  const msg = document.createElement('p');
+  msg.className = 'msg'; msg.setAttribute('role', 'status');
+  form.append(btn, msg);
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    msg.className = 'msg';
+    const next = {
+      first: inFirst.value.trim(),
+      last: inLast.value.trim(),
+      number: inNum.value.trim(),
+      positions: boxes.filter((b) => b.checked).map((b) => b.value),
+      p1name: par1.name.value.trim(), p1email: par1.email.value.trim(), p1phone: par1.phone.value.trim(),
+      p2name: par2.name.value.trim(), p2email: par2.email.value.trim(), p2phone: par2.phone.value.trim()
+    };
+    if (!next.first || !next.last) { msg.textContent = 'Enter both a first and last name.'; return; }
+
+    const fields = {};
+    Object.keys(next).forEach((k) => {
+      const before = k === 'positions' ? (p.positions || []).join(',') : (p[k] || '');
+      const after = k === 'positions' ? next.positions.join(',') : next[k];
+      if (before !== after) fields[k] = next[k];
+    });
+    if (!Object.keys(fields).length) { msg.textContent = 'No changes to save.'; return; }
+
+    btn.disabled = true;
+    msg.textContent = 'Saving\u2026';
+    try {
+      const r = await api({ action: 'setPlayer', code: code, player: p.name, fields: fields });
+      if (r && r.ok) {
+        if (r.name && r.name !== p.name) {
+          // A name change also renames the player in the tournament grid, so reload everything.
+          toast('Saved ' + r.name);
+          await load();
+          return;
+        }
+        Object.assign(p, fields);
+        el.replaceWith(renderPlayer(p));
+        toast('Saved ' + p.name);
+        return;
+      }
+      if (r && r.error === 'bad_code') { signedOut('Your code is no longer active. Ask your coach for a new one.'); return; }
+      const why = {
+        bad_value: 'Check the ' + (FIELD_NAMES[r && r.field] || 'info') + ' and try again.',
+        number_taken: 'Another player already has that number.',
+        name_taken: 'Another player already has that name.',
+        not_allowed: 'You can\u2019t change that player.',
+        sheet_layout: 'Player info isn\u2019t set up in the sheet yet. Ask your coach.'
+      };
+      msg.textContent = (r && why[r.error]) || 'Could not save. Try again in a minute.';
+    } catch (e) {
+      msg.textContent = 'Could not reach the server. Your changes were not saved.';
+    }
+    btn.disabled = false;
+  });
+
+  det.appendChild(form);
+  el.appendChild(det);
+  return el;
+}
+
+function renderRoster() {
+  const box = $('roster');
+  box.textContent = '';
+  if (!data.rosterReady) {
+    $('rosterIntro').textContent = '';
+    const e = document.createElement('div');
+    e.className = 'empty';
+    const s = document.createElement('strong'); s.textContent = 'Player info isn\u2019t set up yet';
+    e.append(s, 'Your coach needs to finish setting up the Players tab.');
+    box.appendChild(e);
+    return;
+  }
+  $('rosterIntro').textContent = data.coach
+    ? 'You can edit every player\u2019s info, including parent contacts.'
+    : 'Edit your own player\u2019s info below. Parent contact details are only visible to your family and the coach.';
+  if (!data.roster.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    const s = document.createElement('strong'); s.textContent = 'No players listed';
+    e.append(s, 'Your coach can add players on the Players tab of the sheet.');
+    box.appendChild(e);
+    return;
+  }
+  const ordered = data.roster.slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
+  ordered.forEach((p) => box.appendChild(renderPlayer(p)));
+}
+
 /* ---------- sign in / out ---------- */
 $('signinForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -499,16 +802,17 @@ $('signinForm').addEventListener('submit', async (ev) => {
 });
 
 $('signout').addEventListener('click', () => {
-  clearSavedCode(); code = ''; data = null;
   $('code').value = '';
-  $('signinMsg').textContent = '';
-  show('signin');
+  setTab('tournaments');
+  signedOut('');
 });
 
 $('refresh').addEventListener('click', () => load());
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && code && Date.now() - lastLoad > 60000) load();
+  // Skip the automatic refresh while someone is typing in a form.
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (document.visibilityState === 'visible' && code && !typing && Date.now() - lastLoad > 60000) load();
 });
 
 /* ---------- start ---------- */
