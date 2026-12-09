@@ -184,6 +184,9 @@
   }
   .btn2:hover { border-color: var(--field); }
   .btn2:disabled { opacity: .6; cursor: wait; }
+  .contacts { display: grid; gap: 12px; padding: 6px 0 4px; }
+  .contact { display: grid; gap: 2px; font-size: 15px; }
+  .contact a { color: inherit; overflow-wrap: anywhere; }
   .sub { color: var(--muted); font-size: 14px; margin: 3px 0 0; }
   details.edit { margin: 14px 0 0 80px; }
   details.edit summary {
@@ -773,6 +776,47 @@ function photoControls(p) {
   return wrap;
 }
 
+const SAFE_EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+const SAFE_PHONE = /^[0-9+()\-.\s]{7,20}$/;
+
+// Read-only parent contact info, shown on other families' players.
+function contactView(p) {
+  const parents = [1, 2].map((n) => ({
+    n: n, name: p['p' + n + 'name'], email: p['p' + n + 'email'], phone: p['p' + n + 'phone']
+  })).filter((x) => x.name || x.email || x.phone);
+  if (!parents.length) return null;
+
+  const det = document.createElement('details');
+  det.className = 'edit';
+  const sum = document.createElement('summary');
+  sum.textContent = 'Parent contact info';
+  det.appendChild(sum);
+  const box = document.createElement('div');
+  box.className = 'contacts';
+  parents.forEach((x) => {
+    const d = document.createElement('div');
+    d.className = 'contact';
+    const nm = document.createElement('strong');
+    nm.textContent = x.name || 'Parent/guardian ' + x.n;
+    d.appendChild(nm);
+    if (x.email) {
+      const a = document.createElement('a');
+      if (SAFE_EMAIL.test(x.email)) a.href = 'mailto:' + x.email;
+      a.textContent = x.email;
+      d.appendChild(a);
+    }
+    if (x.phone) {
+      const a = document.createElement('a');
+      if (SAFE_PHONE.test(x.phone)) a.href = 'tel:' + x.phone.replace(/[^0-9+]/g, '');
+      a.textContent = x.phone;
+      d.appendChild(a);
+    }
+    box.appendChild(d);
+  });
+  det.appendChild(box);
+  return det;
+}
+
 function renderPlayer(p) {
   const el = document.createElement('article');
   el.className = 'pl';
@@ -790,7 +834,11 @@ function renderPlayer(p) {
   head.append(makeAvatar(p), info);
   el.appendChild(head);
 
-  if (!p.mine) return el;
+  if (!p.mine) {
+    const c = contactView(p);
+    if (c) el.appendChild(c);
+    return el;
+  }
 
   const det = document.createElement('details');
   det.className = 'edit';
@@ -937,7 +985,7 @@ function renderRoster() {
   }
   $('rosterIntro').textContent = data.coach
     ? 'You can edit every player\u2019s info, including parent contacts.'
-    : 'Edit your own player\u2019s info below. Parent contact details are only visible to your family and the coach.';
+    : 'Tap \u201cParent contact info\u201d on any player to reach their family. You can edit your own player\u2019s info.';
   if (!data.roster.length) {
     const e = document.createElement('div');
     e.className = 'empty';
