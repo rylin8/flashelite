@@ -220,6 +220,14 @@
   .form .go { width: auto; padding: 11px 20px; font-size: 16px; justify-self: start; }
   .form .msg { margin: 0; min-height: 1.2em; font-size: 14px; }
 
+  /* ---- tournament type tag, date ranges ---- */
+  .when.range .day, .ev .when.range .day { font-size: 24px; }
+  .when.range .mo { font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips .chip { margin-top: 0; }
+  .chip.tag { background: var(--field); color: var(--field-ink); letter-spacing: .04em; }
+  #viewBar .seg { margin: 16px 0 0; }
+
   /* ---- up next + history ---- */
   .hero {
     background: var(--field); color: var(--field-ink); border-radius: 12px; padding: 18px 18px 16px; margin: 18px 0 6px;
@@ -341,6 +349,7 @@
     <div id="next" aria-live="polite"></div>
   </div>
   <div id="panel-tournaments" role="tabpanel" aria-labelledby="tab-tournaments" hidden>
+    <div id="viewBar"></div>
     <div id="list" aria-live="polite"></div>
   </div>
   <div id="panel-players" role="tabpanel" aria-labelledby="tab-players" hidden>
@@ -494,6 +503,7 @@ async function load(opts) {
   $('who').textContent = 'Signed in as ' + r.family;
   show('main');
   (r.warnings || []).forEach((w) => notice(w, false));
+  renderViewBar();
   renderAll();
   renderRoster();
   renderSchedule();
@@ -515,8 +525,9 @@ function parseDate(s) {
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
 }
 
-function dateBlock(s) {
+function dateBlock(s, endS) {
   const d = parseDate(s);
+  const e = endS && endS !== s ? parseDate(endS) : null;
   const box = document.createElement('div');
   box.className = 'when';
   if (!d) {
@@ -524,12 +535,16 @@ function dateBlock(s) {
     box.textContent = s || 'Date TBD';
     return box;
   }
+  const range = !!(e && e > d);
+  const mon = (x) => x.toLocaleDateString(undefined, { month: 'short' });
+  const wk = (x) => x.toLocaleDateString(undefined, { weekday: 'short' });
   const mo = document.createElement('div'); mo.className = 'mo';
-  mo.textContent = d.toLocaleDateString(undefined, { month: 'short' });
+  mo.textContent = range && e.getMonth() !== d.getMonth() ? mon(d) + '\u2013' + mon(e) : mon(d);
   const day = document.createElement('span'); day.className = 'day';
-  day.textContent = d.getDate();
+  day.textContent = range ? d.getDate() + '\u2013' + e.getDate() : d.getDate();
   const dow = document.createElement('div'); dow.className = 'dow';
-  dow.textContent = d.toLocaleDateString(undefined, { weekday: 'short' });
+  dow.textContent = range ? wk(d) + '\u2013' + wk(e) : wk(d);
+  if (range) box.classList.add('range');
   box.append(mo, day, dow);
   return box;
 }
@@ -570,12 +585,16 @@ function renderTournament(t) {
 
   const head = document.createElement('div');
   head.className = 'game-head';
-  head.appendChild(dateBlock(t.date));
+  head.appendChild(dateBlock(t.date, t.endDate));
   const info = document.createElement('div');
   const h = document.createElement('h2'); h.textContent = t.name;
   info.appendChild(h);
   const meta = metaLine(t); if (meta) info.appendChild(meta);
-  const chip = statusChip(t.status); if (chip) info.appendChild(chip);
+  const chips = document.createElement('div');
+  chips.className = 'chips';
+  if (t.type) { const tg = document.createElement('span'); tg.className = 'chip tag'; tg.textContent = t.type; chips.appendChild(tg); }
+  const chip = statusChip(t.status); if (chip) chips.appendChild(chip);
+  if (chips.children.length) info.appendChild(chips);
   head.appendChild(info);
   el.appendChild(head);
 
@@ -601,11 +620,11 @@ function renderTournament(t) {
   ['yes', 'maybe', 'no', 'none'].forEach((k) => {
     for (let i = 0; i < counts[k]; i++) { const seg = document.createElement('i'); seg.className = k; meter.appendChild(seg); }
   });
-  el.appendChild(meter);
+  if (!compactView()) el.appendChild(meter);
 
   const ul = document.createElement('ul');
   ul.className = 'lineup';
-  const ordered = data.players.slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
+  const ordered = data.players.filter((p) => !compactView() || p.mine).sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
   ordered.forEach((p) => {
     const li = document.createElement('li');
     if (p.mine && !data.coach) li.className = 'mine';
@@ -719,14 +738,17 @@ function allEvents() {
   (data.tournaments || []).forEach((t) => {
     if (!/^Confirmed/.test(t.status || '') || !parseDate(t.date) || covered[t.name.toLowerCase()]) return;
     evs.push({ row: 0, date: t.date, start: '', startRaw: '', end: '', type: 'Tournament', title: t.name,
-      tournament: t.name, location: t.location || '', notes: '', status: '', result: '', score: '', placeholder: true });
+      tournament: t.name, location: t.location || '', notes: '', status: '', result: '', score: '', endDate: t.endDate || '', placeholder: true });
   });
   const out = [];
   evs.forEach((e) => {
     const s = atTime(e.date, e.start, false);
     if (!s) return;
     e.startAt = s;
-    if (e.placeholder) { e.endAt = atTime(e.date, '', true); e.endAt.setDate(e.endAt.getDate() + 1); } // 2-day weekend
+    if (e.placeholder) {
+      e.endAt = atTime(e.endDate || e.date, '', true);
+      if (!e.endDate && !data.hasEndDate) e.endAt.setDate(e.endAt.getDate() + 1); // older sheets with no End Date column: assume 2 days
+    }
     else if (e.end) e.endAt = atTime(e.date, e.end, false);
     else if (e.start) e.endAt = new Date(s.getTime() + TWO_HOURS);
     else e.endAt = atTime(e.date, '', true);
@@ -805,6 +827,12 @@ function availText(e) {
   return n + ' of ' + data.players.length + ' players available';
 }
 
+function typeTag(e) {
+  if (!e.tournament) return null;
+  const t = (data.tournaments || []).find((x) => x.name.toLowerCase() === e.tournament.toLowerCase());
+  return t && t.type ? mk('span', 'chip tag', t.type) : null;
+}
+
 function kindChip(e) {
   const label = e.placeholder ? 'Tournament' : isGame(e) ? 'Game' : e.type;
   return mk('span', 'chip kind ' + (e.type === 'Practice' ? 'prac' : isGame(e) || e.placeholder ? 'game' : 'other'), label);
@@ -831,7 +859,9 @@ function heroCard(e, now) {
   card.appendChild(mk('p', 'hero-kicker', live ? 'Happening now' : 'Up next' + (rel ? ' \u00b7 ' + rel : '')));
   if (e.tournament && !e.placeholder && e.tournament.toLowerCase() !== e.title.toLowerCase()) card.appendChild(mk('p', 'hero-sub', e.tournament));
   card.appendChild(mk('h2', 'hero-title', e.title));
-  const when = e.startAt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const long = { weekday: 'long', month: 'long', day: 'numeric' };
+  let when = e.startAt.toLocaleDateString(undefined, long);
+  if (e.placeholder && e.endDate && e.endDate !== e.date) when += ' \u2013 ' + parseDate(e.endDate).toLocaleDateString(undefined, long);
   const tl = timeLabel(e);
   card.appendChild(mk('p', 'hero-when', tl ? when + ' \u00b7 ' + tl : when));
   const loc = locNode(e.location);
@@ -839,6 +869,8 @@ function heroCard(e, now) {
   if (e.notes) card.appendChild(mk('p', 'hero-line', e.notes));
   const foot = mk('div', 'hero-foot');
   foot.appendChild(kindChip(e));
+  const tag = typeTag(e);
+  if (tag) foot.appendChild(tag);
   const av = availText(e);
   if (av) foot.appendChild(mk('span', 'hero-avail', av));
   card.appendChild(foot);
@@ -847,7 +879,7 @@ function heroCard(e, now) {
 
 function eventRow(e) {
   const row = mk('article', 'ev' + (e.status === 'Canceled' ? ' off' : ''));
-  row.appendChild(dateBlock(e.date));
+  row.appendChild(dateBlock(e.date, e.placeholder ? e.endDate : ''));
   const body = mk('div', 'ev-body');
   body.appendChild(mk('h3', 'ev-title', e.title));
   if (e.tournament && !e.placeholder && e.tournament.toLowerCase() !== e.title.toLowerCase()) body.appendChild(mk('p', 'ev-line', e.tournament));
@@ -858,6 +890,8 @@ function eventRow(e) {
   if (e.notes) body.appendChild(mk('p', 'ev-line muted', e.notes));
   const chips = mk('div', 'ev-chips');
   chips.appendChild(kindChip(e));
+  const tag = typeTag(e);
+  if (tag) chips.appendChild(tag);
   if (e.status === 'Canceled') chips.appendChild(mk('span', 'chip res l', 'Canceled'));
   const rc = resultChip(e);
   if (rc) chips.appendChild(rc);
@@ -974,7 +1008,8 @@ function renderHistory(past) {
     const head = mk('div', 'group-head');
     const titles = mk('div');
     titles.appendChild(mk('h3', 'group-title', it.name));
-    titles.appendChild(mk('span', 'muted', dateRange(it.events)));
+    const tt = (data.tournaments || []).find((x) => x.name.toLowerCase() === it.name.toLowerCase());
+    titles.appendChild(mk('span', 'muted', (tt && tt.type ? tt.type + ' \u00b7 ' : '') + dateRange(it.events)));
     head.appendChild(titles);
     const gr = record(it.events);
     if (gr.w + gr.l + gr.t) head.appendChild(mk('span', 'group-rec', recText(gr)));
@@ -990,6 +1025,41 @@ function renderSchedule() {
   const now = new Date();
   renderNext(evs.filter((e) => e.endAt >= now));
   renderHistory(evs.filter((e) => e.endAt < now).reverse());
+}
+
+/* ---------- who to show on the Tournaments tab ---------- */
+let viewMode = 'mine';
+try { viewMode = localStorage.getItem('teamplanner.view') || 'mine'; } catch (e) {}
+
+function mineCount() { return data.players.filter((p) => p.mine).length; }
+
+// Compact view = only your own player(s), with the team totals still counting everyone.
+function compactView() {
+  const n = mineCount();
+  return viewMode === 'mine' && n > 0 && n < data.players.length;
+}
+
+function renderViewBar() {
+  const bar = $('viewBar');
+  bar.textContent = '';
+  const n = mineCount();
+  if (!(n > 0 && n < data.players.length)) return;
+  const seg = document.createElement('div');
+  seg.className = 'seg';
+  [['mine', n === 1 ? 'My player' : 'My players'], ['all', 'Whole team']].forEach((x) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = x[1];
+    b.setAttribute('aria-pressed', viewMode === x[0] ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      viewMode = x[0];
+      try { localStorage.setItem('teamplanner.view', viewMode); } catch (e) {}
+      renderViewBar();
+      renderAll();
+    });
+    seg.appendChild(b);
+  });
+  bar.appendChild(seg);
 }
 
 /* ---------- players ---------- */
