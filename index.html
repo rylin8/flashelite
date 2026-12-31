@@ -357,7 +357,7 @@
     <div id="roster"></div>
   </div>
   <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
-    <div id="history"></div>
+    <div id="historyList"></div>
   </div>
   <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" hidden>
     <div class="contact-card">
@@ -433,6 +433,39 @@ function setTab(name, focus) {
   tabFade();
 }
 
+// Links: #players opens a tab. A personal link adds the code: #code=ABCDE-12345 or #players&code=ABCDE-12345.
+function readHash() {
+  const out = { tab: '', code: '' };
+  location.hash.replace(/^#/, '').split('&').forEach((part) => {
+    if (!part) return;
+    const eq = part.indexOf('=');
+    if (eq < 0) { if (TABS.indexOf(part) >= 0) out.tab = part; return; }
+    if (part.slice(0, eq) === 'code') { try { out.code = decodeURIComponent(part.slice(eq + 1)); } catch (e) {} }
+  });
+  return out;
+}
+
+// Switching tabs updates the address (so a tab can be linked to) and the Back button steps between tabs.
+function goTab(name, focus) {
+  const changed = name !== tab;
+  setTab(name, focus);
+  if (changed && location.hash !== '#' + name) location.hash = name;
+}
+
+function onHashChange() {
+  const h = readHash();
+  if (h.code) { // a personal link opened in a page that is already open
+    code = h.code;
+    saveCode(code, true);
+    history.replaceState(null, '', location.pathname + location.search + (h.tab ? '#' + h.tab : ''));
+    if (h.tab) tab = h.tab;
+    load();
+    return;
+  }
+  if (h.tab && h.tab !== tab) { if (data) setTab(h.tab); else tab = h.tab; }
+}
+window.addEventListener('hashchange', onHashChange);
+
 // A soft fade on the right edge hints that more tabs are off-screen on narrow phones.
 function tabFade() {
   const t = document.querySelector('.tabs');
@@ -440,12 +473,12 @@ function tabFade() {
 }
 document.querySelector('.tabs').addEventListener('scroll', tabFade);
 window.addEventListener('resize', tabFade);
-TABS.forEach((n) => $('tab-' + n).addEventListener('click', () => setTab(n)));
+TABS.forEach((n) => $('tab-' + n).addEventListener('click', () => goTab(n)));
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     const i = TABS.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : TABS.length - 1);
-    setTab(TABS[i % TABS.length], true);
+    goTab(TABS[i % TABS.length], true);
   }
 });
 
@@ -954,7 +987,7 @@ function gameRow(e) {
 }
 
 function renderHistory(past) {
-  const box = $('history');
+  const box = $('historyList');
   box.textContent = '';
 
   const rec = record(past);
@@ -1490,6 +1523,7 @@ $('signinForm').addEventListener('submit', async (ev) => {
 $('signout').addEventListener('click', () => {
   $('code').value = '';
   setTab('upnext');
+  history.replaceState(null, '', location.pathname + location.search);
   signedOut('');
 });
 
@@ -1514,11 +1548,11 @@ document.addEventListener('visibilitychange', () => {
     return;
   }
 
-  // A personal link looks like https://site/#code=ABCDE-12345. Save it, then remove it from the address bar.
-  const m = /(?:^#|&)code=([^&]+)/.exec(location.hash);
-  if (m) {
-    code = decodeURIComponent(m[1]);
-    history.replaceState(null, '', location.pathname + location.search);
+  const h = readHash();
+  if (h.tab) tab = h.tab;
+  if (h.code) {
+    code = h.code;
+    history.replaceState(null, '', location.pathname + location.search + (h.tab ? '#' + h.tab : ''));
     saveCode(code, true);
   } else {
     code = loadSavedCode();
